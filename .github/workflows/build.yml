@@ -86,7 +86,7 @@ jobs:
         shell: bash
         run: |
           curl -sSL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/latest/download/${{ matrix.pluginval }}"
-          unzip -q -o pluginval.zip
+          python3 -c "import zipfile; zipfile.ZipFile('pluginval.zip').extractall('.')"
           VST3="build/Source/Plugin/SKJALD_artefacts/${{ env.BUILD_TYPE }}/VST3/SKJALD.vst3"
           if [ "$RUNNER_OS" = "Linux" ]; then RUN="xvfb-run -a"; else RUN=""; fi
           $RUN ${{ matrix.pluginval_bin }} --strictness-level 10 --validate-in-process --timeout-ms 900000 --validate "$VST3"
