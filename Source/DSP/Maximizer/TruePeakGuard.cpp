@@ -65,6 +65,7 @@ void TruePeakGuard::reset() noexcept
     env = 1.0f;
     blockMinGain = 1.0f;
     ceilingPrimed = false;
+    wasTruePeak = true;
 }
 
 void TruePeakGuard::process (float* const* io, int numChannels, int numSamples, const float* ceiling, bool truePeak) noexcept
@@ -79,14 +80,26 @@ void TruePeakGuard::process (float* const* io, int numChannels, int numSamples, 
         ceilingPrimed = true;
     }
 
-    // 1. band-limit, 2. run the halfband detector on the band-limited signal (in both modes, so
-    // switching true peak on is seamless)
+    // The detectors are the expensive part, so they only run in true-peak mode. When the mode
+    // is switched on they start from a clean state (their history would be stale otherwise);
+    // the sample peak still protects the ceiling for the few samples they need to fill.
+    if (truePeak && ! wasTruePeak)
+        for (auto& c : ch)
+        {
+            c.detector.reset();
+            c.nyquistGuard.reset();
+            c.itu.reset();
+        }
+    wasTruePeak = truePeak;
+
+    // 1. band-limit, 2. run the halfband detector on the band-limited signal
     for (int c = 0; c < numChannels; ++c)
     {
         auto& st = ch[(size_t) c];
         for (int i = 0; i < numSamples; ++i)
             st.limited[(size_t) i] = st.bandLimit.process (io[c][i]);
-        st.detector.process (st.limited.data(), st.peaks.data(), numSamples);
+        if (truePeak)
+            st.detector.process (st.limited.data(), st.peaks.data(), numSamples);
     }
 
     for (int i = 0; i < numSamples; ++i)
@@ -98,11 +111,14 @@ void TruePeakGuard::process (float* const* io, int numChannels, int numSamples, 
             auto& st = ch[(size_t) c];
             const float x = st.limited[(size_t) i];
             // All readings aligned to the same sample (detector latency); the guard uses the largest.
-            const float nyq = st.nyquistAlign.process (st.nyquistGuard.processPeak (x), detLatency - kNyquistHalfLength);
-            const float itu = st.ituAlign.process (st.itu.processPeak (x), detLatency - ItuPeakDetector::kLatency);
             const float sp = std::abs (st.samplePeakAlign.process (x, detLatency));
-            const float tp = std::max (std::max (st.peaks[(size_t) i], nyq), std::max (itu, sp));
-            const float det = truePeak ? tp : sp;
+            float det = sp;
+            if (truePeak)
+            {
+                const float nyq = st.nyquistAlign.process (st.nyquistGuard.processPeak (x), detLatency - kNyquistHalfLength);
+                const float itu = st.ituAlign.process (st.itu.processPeak (x), detLatency - ItuPeakDetector::kLatency);
+                det = std::max (std::max (st.peaks[(size_t) i], nyq), std::max (itu, sp));
+            }
             if (det > ceilingLin)
                 r = std::min (r, ceilingLin / det);
         }

@@ -65,7 +65,7 @@ private:
     };
     std::array<Channel, kMaxChannels> ch;
     DelayLine<float> ceilingAlign; // ceiling stream aligned with the detector readings
-    bool ceilingPrimed = false;
+    bool ceilingPrimed = false, wasTruePeak = true;
     float blockMinGain = 1.0f;
 };
 
