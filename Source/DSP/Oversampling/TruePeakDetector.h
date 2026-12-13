@@ -30,7 +30,7 @@ public:
 
     /** Default transition 0.495-0.505 fs: content closer to Nyquist than that is ambiguous
         for any finite reconstruction filter (see docs/TECHNICAL.md). */
-    static constexpr double kDefaultEdge = 0.505;
+    static constexpr double kDefaultEdge = 0.53;
     void reset() noexcept;
 
     /** in: n samples -> peaks: n values (any n; processed in chunks). */

@@ -6,6 +6,27 @@
 
 namespace skjald
 {
+namespace
+{
+// Folded symmetric dot product sum_j t[j] * (h[j] + h[M - 1 - j]) with four independent accumulators:
+// the dependency chain of a single running sum is what limits the speed of these long filters.
+inline float foldedDot (const float* t, const float* h, int K, int M) noexcept
+{
+    float a0 = 0.0f, a1 = 0.0f, a2 = 0.0f, a3 = 0.0f;
+    int j = 0;
+    for (; j + 4 <= K; j += 4)
+    {
+        a0 += t[j] * (h[j] + h[M - 1 - j]);
+        a1 += t[j + 1] * (h[j + 1] + h[M - 2 - j]);
+        a2 += t[j + 2] * (h[j + 2] + h[M - 3 - j]);
+        a3 += t[j + 3] * (h[j + 3] + h[M - 4 - j]);
+    }
+    for (; j < K; ++j)
+        a0 += t[j] * (h[j] + h[M - 1 - j]);
+    return (a0 + a1) + (a2 + a3);
+}
+} // namespace
+
 void HalfbandStage::design (double transitionWidth, double attenuationDb)
 {
     // Kaiser length estimate, rounded up to the halfband form N = 4K - 1
@@ -62,9 +83,7 @@ void HalfbandStage::upsample (const float* in, float* out, int n) noexcept
         const float* h = upHist.data() + upPos; // h[j] = x[m - j]
 
         // linear-phase taps are symmetric (t[j] == t[M-1-j]): fold to halve the multiplies
-        float acc = 0.0f;
-        for (int j = 0; j < K; ++j)
-            acc += t[j] * (h[j] + h[M - 1 - j]);
+        float acc = foldedDot (t, h, K, M);
 
         out[2 * i] = acc;
         out[2 * i + 1] = h[K - 1]; // centre tap: 2 * 0.5 * x[m - (K - 1)]
@@ -83,9 +102,7 @@ void HalfbandStage::downsample (const float* in, float* out, int n) noexcept
         downHist[(size_t) downPos] = downHist[(size_t) (downPos + M)] = even;
         const float* h = downHist.data() + downPos;
 
-        float acc = 0.0f;
-        for (int j = 0; j < K; ++j)
-            acc += t[j] * (h[j] + h[M - 1 - j]);
+        float acc = foldedDot (t, h, K, M);
 
         // centre tap uses the odd sample from K pairs ago: u[2m - c] = u[2(m-K) + 1]
         acc += 0.5f * oddDelay.process (odd, K);
