@@ -150,8 +150,9 @@ CoreSettings Maximizer::buildCoreSettings() const noexcept
     const float e = clamp01 (params.transientEmphasis);
     s.lookaheadMs = std::clamp (params.lookaheadMs, 0.0f, (float) kMaxLookaheadMs);
     // Character: overall speed, like Ozone's Fast..Slow slider. 5 is neutral; each step is 23 %
-    // (0 -> 0.35x times, 10 -> 2.8x times). Release scales fully, the attack window with the square root.
-    const float speed = std::pow (2.0f, (std::clamp (params.character, 0.0f, 10.0f) - 5.0f) * 0.3f);
+    // (10 -> 2.8x times); below 5 each step is 52 % (0 -> 0.125x times). Release scales fully, the attack window with the square root.
+    const float cs = std::clamp (params.character, 0.0f, 10.0f) - 5.0f;
+    const float speed = std::pow (2.0f, cs * (cs < 0.0f ? 0.6f : 0.3f)); // below 5 the knob speeds up twice as fast per step
     s.attackFraction = std::clamp (modeCfg.attackFraction * (1.0f - 0.6f * e) * std::sqrt (speed), 0.05f, 1.0f);
     s.attackStages = modeCfg.attackStages;
     s.kneeDb = modeCfg.kneeDb;
