@@ -180,7 +180,7 @@ CoreSettings Maximizer::buildCoreSettings() const noexcept
     s.clipKnee = modeCfg.clipper.knee;
     s.transientDepthDb = modeCfg.transientDepthDb;
     s.lfReleaseFactor = modeCfg.lfReleaseFactor;
-    s.lfReleaseFloorMs = modeCfg.lfReleaseFloorMs;
+    s.lfReleaseFloorMs = modeCfg.lfReleaseFloorMs * std::min (1.0f, speed); // follows Speed: faster at Speed < 5
     s.truePeakDetection = params.truePeak;
     return s;
 }
