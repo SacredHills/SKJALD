@@ -286,7 +286,7 @@ MaximizerTab::MaximizerTab (SkjaldAudioProcessor& p)
     for (juce::Component* c : std::initializer_list<juce::Component*> { &lookahead, &adaptive, &autoGain })
         addChildComponent (c);
 
-    clipAmount.getSlider().setTooltip ("Clip amount: how much of each peak is cut off by the soft clipper before the limiter turns the gain down. 0 = off (the default), 100 % = the algorithm's own depth, up to 300 %");
+    clipAmount.getSlider().setTooltip ("Clip amount: how much of each peak is cut off by the soft clipper before the limiter turns the gain down. 0 = off (the default), 100 % = the algorithm's own depth, up to 600 %. From 200 % the clipper keeps its full depth and cuts peaks instead of ducking the level");
     thresholdLink.setTooltip ("Link: moving the threshold moves the ceiling by the same amount");
     learnButton.setTooltip ("Learn Threshold: press, play the loudest part, press again. Sets the threshold for the target loudness");
     targetSlider.setSliderStyle (juce::Slider::LinearBar);

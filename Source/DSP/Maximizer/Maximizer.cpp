@@ -171,7 +171,10 @@ CoreSettings Maximizer::buildCoreSettings() const noexcept
     s.link = clamp01 (params.stereoLink); // peak stage always follows the knob (Split only changes the leveler)
     // Bounded soft clipping is always on: every mode shaves its few overshoots with its own depth
     // (Transparent / Modern / Smooth / Punch 0.7-1 dB, Aggressive 0.25 dB). The old Soft Clip switch is gone.
-    const float depth = modeCfg.clipper.depthDb * std::clamp (params.clipAmount, 0.0f, 3.0f);
+    const float depth = modeCfg.clipper.depthDb * std::clamp (params.clipAmount, 0.0f, 6.0f);
+    // Up to 100 % the clipper backs off under sustained limiting; from 200 % it keeps its full depth
+    // and cuts the peaks instead of letting the limiter pull the level down.
+    s.clipShrink = 0.9f * std::clamp (2.0f - params.clipAmount, 0.0f, 1.0f);
     s.clipDepthDb = depth;
     s.clipKnee = modeCfg.clipper.knee;
     s.transientDepthDb = modeCfg.transientDepthDb;

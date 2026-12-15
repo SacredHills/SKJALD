@@ -14,6 +14,7 @@ namespace skjald
 struct CoreSettings
 {
     float lookaheadMs = 5.0f;
+    float clipShrink = 0.9f; // how far sustained limiting may shrink the clip depth (0 = never)
     float attackFraction = 1.0f;
     int attackStages = 2;
     float kneeDb = 0.0f;
